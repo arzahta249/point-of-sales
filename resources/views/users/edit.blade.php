@@ -31,11 +31,20 @@
             <div class="mb-3">
                 <label class="form-label fw-semibold">Role <span class="text-danger">*</span></label>
                 <select name="role" class="form-select @error('role') is-invalid @enderror">
-                    <option value="admin"   {{ old('role', $user->role) === 'admin'   ? 'selected' : '' }}>Admin</option>
-                    <option value="kasir"   {{ old('role', $user->role) === 'kasir'   ? 'selected' : '' }}>Kasir</option>
-                    <option value="pemilik" {{ old('role', $user->role) === 'pemilik' ? 'selected' : '' }}>Pemilik</option>
+                    <option value="admin"     {{ old('role', $user->role) === 'admin'     ? 'selected' : '' }}>Admin</option>
+                    <option value="kasir"     {{ old('role', $user->role) === 'kasir'     ? 'selected' : '' }}>Sales / Kasir</option>
+                    <option value="pemilik"   {{ old('role', $user->role) === 'pemilik'   ? 'selected' : '' }}>Pemilik</option>
                 </select>
                 @error('role') <div class="invalid-feedback">{{ $message }}</div> @enderror
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold">Status Akun <span class="text-danger">*</span></label>
+                <select name="status" class="form-select @error('status') is-invalid @enderror">
+                    <option value="aktif"   {{ old('status', $user->status ?? 'aktif') === 'aktif'   ? 'selected' : '' }}>Aktif</option>
+                    <option value="pending" {{ old('status', $user->status ?? 'aktif') === 'pending' ? 'selected' : '' }}>Menunggu Persetujuan (Pending)</option>
+                    <option value="ditolak" {{ old('status', $user->status ?? 'aktif') === 'ditolak' ? 'selected' : '' }}>Ditolak</option>
+                </select>
+                @error('status') <div class="invalid-feedback">{{ $message }}</div> @enderror
             </div>
             <hr>
             <p class="text-muted small mb-2">Kosongkan password jika tidak ingin mengubahnya.</p>

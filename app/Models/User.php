@@ -9,10 +9,9 @@ class User extends Authenticatable
 {
     protected $table = 'users';
     public $timestamps = false;
-    protected $fillable = ['nama', 'username', 'password_hash', 'role'];
+    protected $fillable = ['nama', 'username', 'password_hash', 'role', 'status'];
     protected $hidden = ['password_hash'];
 
-    // Override kolom password untuk Laravel Auth
     public function getAuthPassword(): string
     {
         return $this->password_hash;

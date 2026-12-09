@@ -10,7 +10,7 @@ class Product extends Model
 {
     protected $table = 'products';
     public $timestamps = false;
-    protected $fillable = ['category_id', 'sku', 'nama', 'harga_beli', 'harga_jual', 'stok', 'stok_minimum'];
+    protected $fillable = ['category_id', 'sku', 'nama', 'foto', 'harga_beli', 'harga_jual', 'stok', 'stok_minimum'];
 
     protected $casts = [
         'harga_beli'   => 'decimal:2',
@@ -34,4 +34,3 @@ class Product extends Model
         return $this->hasMany(StockLog::class);
     }
 }
-

@@ -16,6 +16,16 @@
                 <h6 class="mb-0 fw-bold">Informasi Produk</h6>
             </div>
             <div class="card-body">
+                <div class="text-center mb-3">
+                    @if(!empty($product->foto))
+                        <img src="{{ asset('storage/' . $product->foto) }}" alt="{{ $product->nama }}"
+                             class="img-fluid rounded-3 border shadow-sm" style="max-height: 200px; object-fit: cover;">
+                    @else
+                        <div class="rounded-3 bg-light border d-inline-flex align-items-center justify-content-center" style="width: 120px; height: 120px;">
+                            <i class="bi bi-image text-muted fs-1"></i>
+                        </div>
+                    @endif
+                </div>
                 <table class="table table-borderless mb-0">
                     <tr><th class="ps-0 text-muted" width="140">SKU</th><td><code>{{ $product->sku }}</code></td></tr>
                     <tr><th class="ps-0 text-muted">Nama</th><td class="fw-semibold">{{ $product->nama }}</td></tr>
@@ -35,14 +45,16 @@
                     </tr>
                     <tr><th class="ps-0 text-muted">Stok Minimum</th><td>{{ $product->stok_minimum }}</td></tr>
                 </table>
+                @if(auth()->user()->role === 'admin')
                 <div class="d-flex gap-2 mt-3">
                     <a href="{{ route('products.edit', $product) }}" class="btn btn-warning btn-sm">
                         <i class="bi bi-pencil me-1"></i>Edit
                     </a>
-                    <a href="{{ route('stock.create') }}" class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-clipboard-plus me-1"></i>Tambah Stok
+                    <a href="{{ route('stock.create', ['product_id' => $product->id]) }}" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-clipboard-plus me-1"></i>Sesuaikan Stok
                     </a>
                 </div>
+                @endif
             </div>
         </div>
     </div>
@@ -86,4 +98,3 @@
     </div>
 </div>
 @endsection
-

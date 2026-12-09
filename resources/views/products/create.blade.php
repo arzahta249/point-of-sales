@@ -9,9 +9,9 @@
     <h5 class="fw-bold mb-0"><i class="bi bi-plus-circle me-2 text-primary"></i>Tambah Produk</h5>
 </div>
 
-<div class="card" style="max-width:640px">
-    <div class="card-body">
-        <form method="POST" action="{{ route('products.store') }}">
+<div class="card" style="max-width:720px">
+    <div class="card-body p-4">
+        <form method="POST" action="{{ route('products.store') }}" enctype="multipart/form-data">
             @csrf
             <div class="row g-3">
                 <div class="col-md-6">
@@ -40,6 +40,24 @@
                            placeholder="Nama produk">
                     @error('nama') <div class="invalid-feedback">{{ $message }}</div> @enderror
                 </div>
+
+                {{-- Upload Foto Produk --}}
+                <div class="col-12">
+                    <label class="form-label fw-semibold">Foto Produk <span class="text-muted fw-normal small">(Opsional)</span></label>
+                    <div class="d-flex align-items-center gap-3">
+                        <div id="previewBox" class="border rounded-3 bg-light d-flex align-items-center justify-content-center overflow-hidden flex-shrink-0" style="width: 84px; height: 84px;">
+                            <i class="bi bi-image text-muted fs-2" id="previewPlaceholder"></i>
+                            <img id="previewImg" src="" alt="Preview" class="d-none w-100 h-100" style="object-fit: cover;">
+                        </div>
+                        <div class="flex-grow-1">
+                            <input type="file" name="foto" id="fotoInput" accept="image/jpeg,image/png,image/webp"
+                                   class="form-control @error('foto') is-invalid @enderror" onchange="previewFoto(this)">
+                            @error('foto') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            <div class="form-text">Format JPG, JPEG, PNG, atau WEBP. Maksimal 2 MB.</div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="col-md-6">
                     <label class="form-label fw-semibold">Harga Beli <span class="text-danger">*</span></label>
                     <div class="input-group">
@@ -77,7 +95,7 @@
                 </div>
             </div>
             <div class="d-flex gap-2 mt-4">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-primary px-4">
                     <i class="bi bi-save me-1"></i>Simpan
                 </button>
                 <a href="{{ route('products.index') }}" class="btn btn-outline-secondary">Batal</a>
@@ -87,3 +105,20 @@
 </div>
 @endsection
 
+@push('scripts')
+<script>
+function previewFoto(input) {
+    const img = document.getElementById('previewImg');
+    const placeholder = document.getElementById('previewPlaceholder');
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            img.src = e.target.result;
+            img.classList.remove('d-none');
+            placeholder.classList.add('d-none');
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+}
+</script>
+@endpush

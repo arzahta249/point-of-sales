@@ -2,27 +2,66 @@
 @section('title', 'Manajemen Stok')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-4">
     <div>
-        <h5 class="mb-0 fw-bold"><i class="bi bi-clipboard-data me-2 text-primary"></i>Manajemen Stok</h5>
-        <small class="text-muted">Pantau dan sesuaikan stok produk</small>
+        <h5 class="mb-0 fw-bold">
+            <i class="bi bi-boxes me-2 text-primary"></i>
+            {{ auth()->user()->role === 'pemilik' ? 'Monitor Stok Barang' : 'Manajemen Stok Barang' }}
+        </h5>
+        <small class="text-muted">Pantau stok tersedia dan batas stok minimum</small>
     </div>
     <div class="d-flex gap-2">
         <a href="{{ route('stock.logs') }}" class="btn btn-outline-secondary">
             <i class="bi bi-journal-text me-1"></i>Riwayat Stok
         </a>
-        <a href="{{ route('stock.create') }}" class="btn btn-primary">
-            <i class="bi bi-plus-lg me-1"></i>Sesuaikan Stok
-        </a>
+        @if(auth()->user()->role === 'admin')
+            <a href="{{ route('stock.create') }}" class="btn btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>Sesuaikan Stok
+            </a>
+        @endif
     </div>
 </div>
 
-<!-- Stok Menipis Alert -->
-@php $stokMenipis = $products->where('stok', '<=', 'stok_minimum'); @endphp
+@if($jumlahMenipis > 0)
+<div class="alert alert-warning border-0 shadow-sm d-flex align-items-center justify-content-between mb-4">
+    <div>
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <strong>Perhatian:</strong> Terdapat <strong>{{ $jumlahMenipis }} produk</strong> dengan stok menipis atau habis!
+    </div>
+    <a href="{{ route('stock.index', ['status' => 'menipis']) }}" class="btn btn-sm btn-warning fw-bold">Filter Stok Menipis</a>
+</div>
+@endif
+
+{{-- Filter Dinamis --}}
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" action="{{ route('stock.index') }}" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Cari Produk / SKU</label>
+                <input type="text" name="search" value="{{ $search ?? '' }}" class="form-control" placeholder="Nama produk atau SKU...">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Status Stok</label>
+                <select name="status" class="form-select">
+                    <option value="">Semua Status</option>
+                    <option value="aman" {{ ($status ?? '') === 'aman' ? 'selected' : '' }}>Aman</option>
+                    <option value="menipis" {{ ($status ?? '') === 'menipis' ? 'selected' : '' }}>Menipis</option>
+                    <option value="habis" {{ ($status ?? '') === 'habis' ? 'selected' : '' }}>Habis</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search me-1"></i>Filter</button>
+                @if($search || $status)
+                    <a href="{{ route('stock.index') }}" class="btn btn-outline-secondary">Reset</a>
+                @endif
+            </div>
+        </form>
+    </div>
+</div>
 
 <div class="card mb-4">
     <div class="card-header bg-white py-3">
-        <h6 class="mb-0 fw-bold"><i class="bi bi-box-seam me-2"></i>Semua Produk</h6>
+        <h6 class="mb-0 fw-bold"><i class="bi bi-box-seam me-2"></i>Daftar Stok Produk</h6>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -35,7 +74,9 @@
                         <th class="text-center">Stok</th>
                         <th class="text-center">Min. Stok</th>
                         <th class="text-center">Status</th>
-                        <th class="text-center" width="100">Aksi</th>
+                        @if(auth()->user()->role === 'admin')
+                            <th class="text-center" width="110">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -46,7 +87,7 @@
                             <div class="fw-semibold">{{ $prod->nama }}</div>
                             <div class="text-muted small"><code>{{ $prod->sku }}</code></div>
                         </td>
-                        <td><span class="badge bg-secondary">{{ $prod->category->nama ?? '-' }}</span></td>
+                        <td><span class="badge bg-secondary bg-opacity-75">{{ $prod->category->nama ?? '-' }}</span></td>
                         <td class="text-center">
                             <span class="badge fs-6 bg-{{ $prod->stok <= $prod->stok_minimum ? 'danger' : 'success' }}">
                                 {{ $prod->stok }}
@@ -54,7 +95,7 @@
                         </td>
                         <td class="text-center text-muted">{{ $prod->stok_minimum }}</td>
                         <td class="text-center">
-                            @if($prod->stok === 0)
+                            @if($prod->stok <= 0)
                                 <span class="badge bg-dark">Habis</span>
                             @elseif($prod->stok <= $prod->stok_minimum)
                                 <span class="badge bg-warning text-dark">Menipis</span>
@@ -62,15 +103,17 @@
                                 <span class="badge bg-success">Aman</span>
                             @endif
                         </td>
+                        @if(auth()->user()->role === 'admin')
                         <td class="text-center">
-                            <a href="{{ route('stock.create') }}?product_id={{ $prod->id }}" class="btn btn-sm btn-outline-primary">
+                            <a href="{{ route('stock.create', ['product_id' => $prod->id]) }}" class="btn btn-sm btn-outline-primary" title="Sesuaikan Stok">
                                 <i class="bi bi-clipboard-plus"></i>
                             </a>
                         </td>
+                        @endif
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="text-center text-muted py-5">Belum ada produk.</td>
+                        <td colspan="7" class="text-center text-muted py-5">Produk tidak ditemukan.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -84,11 +127,10 @@
     @endif
 </div>
 
-<!-- Riwayat Stok Terbaru -->
 <div class="card">
     <div class="card-header bg-white py-3 d-flex justify-content-between">
         <h6 class="mb-0 fw-bold"><i class="bi bi-clock-history me-2"></i>Aktivitas Stok Terbaru</h6>
-        <a href="{{ route('stock.logs') }}" class="btn btn-sm btn-outline-primary">Lihat Semua</a>
+        <a href="{{ route('stock.logs') }}" class="btn btn-sm btn-outline-primary">Lihat Semua Log</a>
     </div>
     <div class="card-body p-0">
         <div class="table-responsive">
@@ -124,4 +166,3 @@
     </div>
 </div>
 @endsection
-

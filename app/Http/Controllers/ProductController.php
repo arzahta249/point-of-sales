@@ -6,16 +6,35 @@ use App\Models\Category;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $search     = $request->input('search');
+        $categoryId = $request->input('category_id');
+        $stockState = $request->input('stock_state');
+
         $products = Product::with('category')
+            ->when($search, function ($query, $search) {
+                $query->where(function ($q) use ($search) {
+                    $q->where('nama', 'like', "%{$search}%")
+                      ->orWhere('sku', 'like', "%{$search}%");
+                });
+            })
+            ->when($categoryId, fn ($q) => $q->where('category_id', $categoryId))
+            ->when($stockState === 'low', fn ($q) => $q->whereColumn('stok', '<=', 'stok_minimum')->where('stok', '>', 0))
+            ->when($stockState === 'empty', fn ($q) => $q->where('stok', '<=', 0))
             ->orderBy('nama')
-            ->paginate(10);
-        return view('products.index', compact('products'));
+            ->paginate(10)
+            ->withQueryString();
+
+        $categories = Category::orderBy('nama')->get();
+
+        return view('products.index', compact('products', 'categories', 'search', 'categoryId', 'stockState'));
     }
 
     public function create(): View
@@ -30,6 +49,7 @@ class ProductController extends Controller
             'category_id'  => ['required', 'exists:categories,id'],
             'sku'          => ['required', 'string', 'max:100', 'unique:products,sku'],
             'nama'         => ['required', 'string', 'max:255'],
+            'foto'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'harga_beli'   => ['required', 'numeric', 'min:0'],
             'harga_jual'   => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
             'stok'         => ['required', 'integer', 'min:0'],
@@ -40,6 +60,9 @@ class ProductController extends Controller
             'sku.required'          => 'SKU wajib diisi.',
             'sku.unique'            => 'SKU sudah digunakan.',
             'nama.required'         => 'Nama produk wajib diisi.',
+            'foto.image'            => 'File harus berupa gambar.',
+            'foto.mimes'            => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'foto.max'              => 'Ukuran foto maksimal 2 MB.',
             'harga_beli.required'   => 'Harga beli wajib diisi.',
             'harga_beli.numeric'    => 'Harga beli harus berupa angka.',
             'harga_jual.required'   => 'Harga jual wajib diisi.',
@@ -49,9 +72,15 @@ class ProductController extends Controller
             'stok_minimum.required' => 'Stok minimum wajib diisi.',
         ]);
 
-        Product::create($request->only(
+        $data = $request->only(
             'category_id', 'sku', 'nama', 'harga_beli', 'harga_jual', 'stok', 'stok_minimum'
-        ));
+        );
+
+        if ($request->hasFile('foto') && Schema::hasColumn('products', 'foto')) {
+            $data['foto'] = $request->file('foto')->store('products', 'public');
+        }
+
+        Product::create($data);
 
         return redirect()->route('products.index')
             ->with('success', 'Produk berhasil ditambahkan.');
@@ -75,6 +104,7 @@ class ProductController extends Controller
             'category_id'  => ['required', 'exists:categories,id'],
             'sku'          => ['required', 'string', 'max:100', 'unique:products,sku,' . $product->id],
             'nama'         => ['required', 'string', 'max:255'],
+            'foto'         => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'harga_beli'   => ['required', 'numeric', 'min:0'],
             'harga_jual'   => ['required', 'numeric', 'min:0', 'gte:harga_beli'],
             'stok'         => ['required', 'integer', 'min:0'],
@@ -84,12 +114,29 @@ class ProductController extends Controller
             'sku.required'          => 'SKU wajib diisi.',
             'sku.unique'            => 'SKU sudah digunakan.',
             'nama.required'         => 'Nama produk wajib diisi.',
+            'foto.image'            => 'File harus berupa gambar.',
+            'foto.mimes'            => 'Format foto harus JPG, JPEG, PNG, atau WEBP.',
+            'foto.max'              => 'Ukuran foto maksimal 2 MB.',
             'harga_jual.gte'        => 'Harga jual harus lebih besar atau sama dengan harga beli.',
         ]);
 
-        $product->update($request->only(
+        $data = $request->only(
             'category_id', 'sku', 'nama', 'harga_beli', 'harga_jual', 'stok', 'stok_minimum'
-        ));
+        );
+
+        if ($request->hasFile('foto') && Schema::hasColumn('products', 'foto')) {
+            if ($product->foto && Storage::disk('public')->exists($product->foto)) {
+                Storage::disk('public')->delete($product->foto);
+            }
+            $data['foto'] = $request->file('foto')->store('products', 'public');
+        } elseif ($request->boolean('hapus_foto') && Schema::hasColumn('products', 'foto')) {
+            if ($product->foto && Storage::disk('public')->exists($product->foto)) {
+                Storage::disk('public')->delete($product->foto);
+            }
+            $data['foto'] = null;
+        }
+
+        $product->update($data);
 
         return redirect()->route('products.index')
             ->with('success', 'Produk berhasil diperbarui.');
@@ -102,10 +149,13 @@ class ProductController extends Controller
                 ->with('error', 'Produk tidak dapat dihapus karena sudah digunakan dalam transaksi.');
         }
 
+        if ($product->foto && Storage::disk('public')->exists($product->foto)) {
+            Storage::disk('public')->delete($product->foto);
+        }
+
         $product->delete();
 
         return redirect()->route('products.index')
             ->with('success', 'Produk berhasil dihapus.');
     }
 }
-

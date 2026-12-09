@@ -10,14 +10,28 @@ use Illuminate\View\View;
 
 class StockController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $products  = Product::with('category')->orderBy('nama')->paginate(10);
+        $status = $request->input('status');
+        $search = $request->input('search');
+
+        $products = Product::with('category')
+            ->when($search, fn ($q) => $q->where('nama', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%"))
+            ->when($status === 'habis', fn ($q) => $q->where('stok', '<=', 0))
+            ->when($status === 'menipis', fn ($q) => $q->whereColumn('stok', '<=', 'stok_minimum')->where('stok', '>', 0))
+            ->when($status === 'aman', fn ($q) => $q->whereColumn('stok', '>', 'stok_minimum'))
+            ->orderBy('stok')
+            ->paginate(10)
+            ->withQueryString();
+
         $stockLogs = StockLog::with(['product', 'user'])
             ->orderByDesc('tanggal')
-            ->limit(20)
+            ->limit(10)
             ->get();
-        return view('stock.index', compact('products', 'stockLogs'));
+
+        $jumlahMenipis = Product::whereColumn('stok', '<=', 'stok_minimum')->count();
+
+        return view('stock.index', compact('products', 'stockLogs', 'jumlahMenipis', 'status', 'search'));
     }
 
     public function create(): View
@@ -49,11 +63,10 @@ class StockController extends Controller
                 ->withInput();
         }
 
-        // Update stok
         match ($request->tipe) {
-            'masuk'        => $product->increment('stok', $request->qty),
-            'keluar'       => $product->decrement('stok', $request->qty),
-            'penyesuaian'  => $product->update(['stok' => $request->qty]),
+            'masuk'       => $product->increment('stok', $request->qty),
+            'keluar'      => $product->decrement('stok', $request->qty),
+            'penyesuaian' => $product->update(['stok' => $request->qty]),
         };
 
         StockLog::create([
@@ -65,15 +78,19 @@ class StockController extends Controller
         ]);
 
         return redirect()->route('stock.index')
-            ->with('success', 'Stok berhasil diperbarui.');
+            ->with('success', 'Stok berhasil diperbarui dan dicatat dalam log.');
     }
 
-    public function logs(): View
+    public function logs(Request $request): View
     {
+        $tipe = $request->input('tipe');
+
         $stockLogs = StockLog::with(['product', 'user'])
+            ->when($tipe, fn ($q) => $q->where('tipe', $tipe))
             ->orderByDesc('tanggal')
-            ->paginate(15);
-        return view('stock.logs', compact('stockLogs'));
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('stock.logs', compact('stockLogs', 'tipe'));
     }
 }
-

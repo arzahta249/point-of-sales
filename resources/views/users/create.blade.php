@@ -36,7 +36,7 @@
                 <select name="role" class="form-select @error('role') is-invalid @enderror">
                     <option value="">-- Pilih Role --</option>
                     <option value="admin" {{ old('role') === 'admin' ? 'selected' : '' }}>Admin</option>
-                    <option value="kasir" {{ old('role') === 'kasir' ? 'selected' : '' }}>Kasir</option>
+                    <option value="kasir" {{ old('role') === 'kasir' ? 'selected' : '' }}>Sales / Kasir</option>
                     <option value="pemilik" {{ old('role') === 'pemilik' ? 'selected' : '' }}>Pemilik</option>
                 </select>
                 @error('role') <div class="invalid-feedback">{{ $message }}</div> @enderror

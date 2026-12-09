@@ -7,9 +7,11 @@
         <h5 class="mb-0 fw-bold"><i class="bi bi-tags me-2 text-primary"></i>Kelola Kategori</h5>
         <small class="text-muted">Manajemen kategori produk</small>
     </div>
-    <a href="{{ route('categories.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-lg me-1"></i> Tambah Kategori
-    </a>
+    @if(auth()->user()->role === 'admin')
+        <a href="{{ route('categories.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Kategori
+        </a>
+    @endif
 </div>
 
 <div class="card">
@@ -21,7 +23,9 @@
                         <th width="60">#</th>
                         <th>Nama Kategori</th>
                         <th class="text-center">Jumlah Produk</th>
-                        <th class="text-center" width="160">Aksi</th>
+                        @if(auth()->user()->role === 'admin')
+                            <th class="text-center" width="160">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -32,6 +36,7 @@
                         <td class="text-center">
                             <span class="badge bg-info">{{ $cat->products_count }} produk</span>
                         </td>
+                        @if(auth()->user()->role === 'admin')
                         <td class="text-center">
                             <a href="{{ route('categories.edit', $cat) }}" class="btn btn-sm btn-outline-warning">
                                 <i class="bi bi-pencil"></i>
@@ -44,6 +49,7 @@
                                 </button>
                             </form>
                         </td>
+                        @endif
                     </tr>
                     @empty
                     <tr>

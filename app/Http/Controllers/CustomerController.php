@@ -9,12 +9,20 @@ use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $search = $request->input('search');
+
         $customers = Customer::withCount('transactions')
+            ->when($search, function ($query, $search) {
+                $query->where('nama', 'like', "%{$search}%")
+                      ->orWhere('no_hp', 'like', "%{$search}%");
+            })
             ->orderBy('nama')
-            ->paginate(10);
-        return view('customers.index', compact('customers'));
+            ->paginate(10)
+            ->withQueryString();
+
+        return view('customers.index', compact('customers', 'search'));
     }
 
     public function create(): View
@@ -29,7 +37,7 @@ class CustomerController extends Controller
             'no_hp' => ['nullable', 'string', 'digits_between:10,15'],
         ], [
             'nama.required'        => 'Nama pelanggan wajib diisi.',
-            'no_hp.digits_between' => 'Nomor HP harus antara 10–15 digit.',
+            'no_hp.digits_between' => 'Nomor HP harus antara 10–15 digit angka.',
         ]);
 
         Customer::create($request->only('nama', 'no_hp'));
@@ -50,7 +58,7 @@ class CustomerController extends Controller
             'no_hp' => ['nullable', 'string', 'digits_between:10,15'],
         ], [
             'nama.required'        => 'Nama pelanggan wajib diisi.',
-            'no_hp.digits_between' => 'Nomor HP harus antara 10–15 digit.',
+            'no_hp.digits_between' => 'Nomor HP harus antara 10–15 digit angka.',
         ]);
 
         $customer->update($request->only('nama', 'no_hp'));
@@ -67,4 +75,3 @@ class CustomerController extends Controller
             ->with('success', 'Pelanggan berhasil dihapus.');
     }
 }
-
